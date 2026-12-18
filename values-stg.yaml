@@ -3,7 +3,7 @@ environment: stg
 
 image:
   repository: asia-northeast3-docker.pkg.dev/project-080501ac-14ac-4786-9d2/hongseongjun-repo/todo-gemini-agent-final
-  tag: "917024649aca9391ea0bf8b777337cae3617310d@sha256:38066524ddc15337f1c1d56cb83eb0d82b243b52070d20b3444eb6669b44bec3"
+  tag: "b1c9ef1f61ce262331b19e54f00837babd5aa3fc@sha256:5340b0d61b829ec328c3ec93111f9b7e03fbf753e104109a53399f9138020060"
 
 service:
   type: ClusterIP
