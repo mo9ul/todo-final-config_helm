@@ -1,0 +1,9 @@
+# stg (네임스페이스 todo-20231968-stg) — Artifact Registry 이미지, 클러스터 내부 전용(ClusterIP)
+environment: stg
+
+image:
+  repository: asia-northeast3-docker.pkg.dev/project-080501ac-14ac-4786-9d2/hongseongjun-repo/todo-gemini-agent-final
+  tag: "final-20231968@sha256:10a8707d738958b8ee53712d01f0c133280df3bde47109bd35536ce2395dd57d"
+
+service:
+  type: ClusterIP

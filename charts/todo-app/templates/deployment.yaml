@@ -6,7 +6,10 @@ metadata:
   labels:
     {{- include "todo-app.labels" . | nindent 4 }}
 spec:
+  {{- /* autoscaling.enabled=true 이면 replicas 필드를 렌더링하지 않는다 (HPA 가 개수 관리) */}}
+  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   strategy:
     type: Recreate                 # SQLite 파일을 두 파드가 동시에 쓰지 않도록
   selector:
@@ -15,7 +18,10 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "todo-app.selectorLabels" . | nindent 8 }}
+        {{- include "todo-app.podLabels" . | nindent 8 }}
+      annotations:
+        {{- /* ConfigMap 렌더링 결과의 sha256 해시. 내용이 바뀌면 Pod 템플릿이 달라져 롤아웃된다 */}}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
@@ -26,11 +32,9 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.containerPort }}
-          env:
-            {{- range $name, $value := .Values.env }}
-            - name: {{ $name }}
-              value: {{ $value | toString | quote }}
-            {{- end }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "todo-app.fullname" . }}-config
           readinessProbe:
             httpGet:
               path: {{ .Values.probe.path }}

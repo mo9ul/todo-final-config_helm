@@ -1,29 +1,37 @@
 # 세 환경 공통 기본값 (Kustomize 의 base/ 에 해당)
-# 환경별 차이는 envs/<env>/values.yaml 에만 적는다.
+# 환경별 차이는 저장소 루트의 values-<env>.yaml (dev · stg · prod) 에만 적는다.
 
-# 리소스 이름(Deployment · Service). Kustomize 시절과 같은 이름을 유지해야
+# 리소스 이름(Deployment · Service · ConfigMap · HPA). Kustomize 시절과 같은 이름을 유지해야
 # Argo CD 가 기존 리소스를 그대로 이어받는다 (새로 만들고 지우지 않음).
 fullnameOverride: todo-app
 
-# 환경 라벨 app.kubernetes.io/environment 값 (envs/<env>/values.yaml 에서 지정)
+# 모든 리소스(Deployment · Pod 템플릿 · Service · ConfigMap · HPA · Job · ServiceAccount)의 student-id 라벨
+studentId: "20231968"
+
+# 환경 라벨 app.kubernetes.io/environment 값 (values-<env>.yaml 에서 지정)
 environment: ""
 
 image:
-  # 태그(:xxx) 없이 이름만. App 저장소 promote job 의 env.IMAGE 와 같아야 한다
-  repository: ghcr.io/cstpeace0191/todo-gemini-agent-workflow
-  # 반드시 커밋 SHA. envs/<env>/values.yaml 에서 덮어쓴다 (비어 있으면 렌더링 실패)
-  tag: ""
+  # 태그(:xxx) 없이 이름만. 세 환경 모두 Artifact Registry 이미지($AR_IMAGE)
+  repository: asia-northeast3-docker.pkg.dev/project-080501ac-14ac-4786-9d2/hongseongjun-repo/todo-gemini-agent-final
+  # tag 는 기본값을 두지 않는다 (values.schema.json 에서 필수).
+  # values-<env>.yaml 에서 "<태그>@sha256:<digest>" 로 고정한다.
   pullPolicy: IfNotPresent
 
-replicaCount: 1               # SQLite 파일 DB → 파드 1개
+replicaCount: 1               # SQLite 파일 DB → 파드 1개. autoscaling.enabled=true 이면 Deployment 에 replicas 를 렌더링하지 않음
+
+autoscaling:                  # true 일 때만 templates/hpa.yaml 렌더링
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 50
 
 # Sync 성공 후 이전 단계 앱을 삭제하는 PostSync Hook (비어 있으면 렌더링하지 않음)
-#   envs/stg  : removeEnvs: "dev"
-#   envs/prod : removeEnvs: "dev stg"      (공백으로 구분, 이미 없는 앱은 건너뜀)
+# 시험에서는 dev · stg · prod 를 동시에 띄워야 하므로 세 values 파일 모두 비워 둔다.
 cleanup:
   removeEnvs: ""
-  appSetName: todo-helm                      # Hook 이 elements 를 고칠 ApplicationSet
-  appPrefix: todo-app-claude-agent-helm      # 삭제할 Application 이름 = <appPrefix>-<env>
+  appSetName: todo-20231968                  # Hook 이 elements 를 고칠 ApplicationSet
+  appPrefix: todo-20231968                   # 삭제할 Application 이름 = <appPrefix>-<env>
   image: alpine/k8s:1.33.13               # kubectl + sh (클러스터 버전 1.33 에 맞춤)
 
 service:
@@ -32,6 +40,7 @@ service:
 
 containerPort: 3000
 
+# ConfigMap(templates/configmap.yaml) 으로 렌더링되어 envFrom 으로 주입된다
 env:
   SQLITE_DB_LOCATION: /data/todo.db     # POSTGRES_HOST 가 없으면 SQLite 사용
   AI_CLASSIFY_ENABLED: "false"          # AI 인증(Gemini · Claude 키 Secret 등)을 연결하기 전까지 AI 에이전트 끔

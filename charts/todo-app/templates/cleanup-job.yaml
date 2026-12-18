@@ -1,7 +1,7 @@
 {{- if .Values.cleanup.removeEnvs }}
 # PostSync Hook: 이 앱의 Sync 가 성공(Healthy)한 뒤 이전 단계 앱(cleanup.removeEnvs)을 삭제한다
-#   stg  : envs/stg/values.yaml  → removeEnvs: "dev"
-#   prod : envs/prod/values.yaml → removeEnvs: "dev stg"
+#   예) values-stg.yaml 에 removeEnvs: "dev", values-prod.yaml 에 removeEnvs: "dev stg"
+#   (시험 구성은 세 환경을 동시에 띄우므로 모두 비워 두어 렌더링되지 않음)
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -19,6 +19,9 @@ spec:
   backoffLimit: 2
   activeDeadlineSeconds: 120
   template:
+    metadata:
+      labels:
+        student-id: {{ .Values.studentId | toString | quote }}
     spec:
       serviceAccountName: env-cleanup
       restartPolicy: Never
